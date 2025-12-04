@@ -1,0 +1,53 @@
+# Dependencies
+node_modules/
+bower_components/
+
+# IDE & Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Environment variables (IMPORTANT: never commit secrets!)
+.env
+.env.local
+.env.production
+.env.*.local
+firebase-config.js
+**/firebase-credentials.json
+
+# Build outputs
+dist/
+build/
+out/
+.cache/
+
+# OS generated files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+
+# Temporary files
+*.tmp
+*.temp
+*.bak
+*.backup
+
+# Test coverage
+coverage/
+
+# Optional: Local data backups
+*.backup.json
+finance-backup-*.json

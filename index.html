@@ -1,0 +1,1416 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مدیریت مالی شخصی</title>
+    
+    <!-- PWA Meta Tags -->
+    <meta name="theme-color" content="#667eea">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="مدیریت مالی">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect fill='%23667eea' width='100' height='100' rx='20'/><text x='50' y='65' font-size='50' text-anchor='middle' fill='white'>💰</text></svg>">
+    
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-database-compat.js"></script>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700&display=swap');
+        body { font-family: 'Vazirmatn', sans-serif; transition: background-color 0.3s, color 0.3s; }
+        .gradient-bg { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+        .card-shadow { box-shadow: 0 10px 40px rgba(0,0,0,0.1); }
+        .progress-bar { transition: width 0.5s ease-in-out; }
+        .tab-active { border-bottom: 3px solid #667eea; color: #667eea; }
+        .fade-in { animation: fadeIn 0.3s ease-in; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        
+        /* Dark Mode Styles */
+        .dark body { background-color: #1a1a2e; color: #e0e0e0; }
+        .dark .bg-gray-100 { background-color: #1a1a2e !important; }
+        .dark .bg-white { background-color: #16213e !important; }
+        .dark .text-gray-500 { color: #a0a0a0 !important; }
+        .dark .text-gray-600 { color: #b0b0b0 !important; }
+        .dark .text-gray-700 { color: #c0c0c0 !important; }
+        .dark .border-gray-200 { border-color: #2a2a4a !important; }
+        .dark .bg-gray-100 { background-color: #2a2a4a !important; }
+        .dark .hover\:bg-gray-50:hover { background-color: #1f1f3a !important; }
+        .dark .hover\:bg-gray-200:hover { background-color: #3a3a5a !important; }
+        .dark input, .dark select, .dark textarea { background-color: #1f1f3a !important; color: #e0e0e0 !important; border-color: #3a3a5a !important; }
+        .dark input::placeholder { color: #888 !important; }
+        .dark .divide-y > * { border-color: #2a2a4a !important; }
+        .dark .card-shadow { box-shadow: 0 10px 40px rgba(0,0,0,0.3); }
+        .dark .bg-black\/50 { background-color: rgba(0,0,0,0.7) !important; }
+        
+        /* Persian Date Picker Styles */
+        .persian-date-picker { position: relative; }
+        .persian-calendar { 
+            position: absolute; 
+            top: 100%; 
+            right: 0; 
+            z-index: 100; 
+            background: white; 
+            border-radius: 12px; 
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            padding: 16px;
+            min-width: 280px;
+        }
+        .dark .persian-calendar { background: #16213e; }
+        .calendar-day { 
+            width: 36px; 
+            height: 36px; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            border-radius: 50%; 
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .calendar-day:hover { background: #667eea; color: white; }
+        .calendar-day.selected { background: #667eea; color: white; }
+        .calendar-day.today { border: 2px solid #667eea; }
+        
+        /* Sync Status */
+        .sync-indicator { 
+            width: 10px; 
+            height: 10px; 
+            border-radius: 50%; 
+            display: inline-block;
+        }
+        .sync-online { background: #4CAF50; animation: pulse 2s infinite; }
+        .sync-offline { background: #FF5722; }
+        .sync-syncing { background: #FFC107; animation: pulse 0.5s infinite; }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+        
+        /* Install Banner */
+        .install-banner {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            padding: 16px;
+            z-index: 1000;
+            transform: translateY(100%);
+            transition: transform 0.3s ease;
+        }
+        .install-banner.show { transform: translateY(0); }
+    </style>
+    
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="data:application/json;base64,ewogICJuYW1lIjogItmF2K/bjNix24zYqiDZhdin2YTbjCDYtNiu2LXbjCIsCiAgInNob3J0X25hbWUiOiAi2YXYr9uM2LHbjNiqINmF2KfZhNuMIiwKICAic3RhcnRfdXJsIjogIi4iLAogICJkaXNwbGF5IjogInN0YW5kYWxvbmUiLAogICJiYWNrZ3JvdW5kX2NvbG9yIjogIiM2NjdlZWEiLAogICJ0aGVtZV9jb2xvciI6ICIjNjY3ZWVhIiwKICAiaWNvbnMiOiBbCiAgICB7CiAgICAgICJzcmMiOiAiZGF0YTppbWFnZS9zdmcreG1sLDxzdmcgeG1sbnM9J2h0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnJyB2aWV3Qm94PScwIDAgMTAwIDEwMCc+PHJlY3QgZmlsbD0nJTIzNjY3ZWVhJyB3aWR0aD0nMTAwJyBoZWlnaHQ9JzEwMCcgcng9JzIwJy8+PHRleHQgeD0nNTAnIHk9JzY1JyBmb250LXNpemU9JzUwJyB0ZXh0LWFuY2hvcj0nbWlkZGxlJyBmaWxsPSd3aGl0ZSc+8J+SsDwvdGV4dD48L3N2Zz4iLAogICAgICAic2l6ZXMiOiAiMTkyeDE5MiIsCiAgICAgICJ0eXBlIjogImltYWdlL3N2Zyt4bWwiCiAgICB9CiAgXQp9">
+</head>
+<body class="bg-gray-100 min-h-screen">
+    <!-- Header -->
+    <header class="gradient-bg text-white py-6 px-4 shadow-lg">
+        <div class="max-w-7xl mx-auto">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <i class="fas fa-wallet text-3xl"></i>
+                    <div>
+                        <h1 class="text-2xl font-bold">مدیریت مالی</h1>
+                        <div class="flex items-center gap-2 text-sm opacity-80">
+                            <span class="sync-indicator" id="syncIndicator"></span>
+                            <span id="syncStatus">آفلاین</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex items-center gap-4">
+                    <!-- Settings Button -->
+                    <button onclick="openSettingsModal()" class="p-3 bg-white/20 rounded-full hover:bg-white/30 transition-all" title="تنظیمات">
+                        <i class="fas fa-cog text-xl"></i>
+                    </button>
+                    <!-- Dark Mode Toggle -->
+                    <button onclick="toggleDarkMode()" id="darkModeBtn" class="p-3 bg-white/20 rounded-full hover:bg-white/30 transition-all">
+                        <i id="darkModeIcon" class="fas fa-moon text-xl"></i>
+                    </button>
+                    <!-- Initial Budget Button -->
+                    <button onclick="openInitialBudgetModal()" class="p-3 bg-white/20 rounded-full hover:bg-white/30 transition-all" title="بودجه اولیه">
+                        <i class="fas fa-coins text-xl"></i>
+                    </button>
+                    <div class="text-left">
+                        <p class="text-sm opacity-80">موجودی فعلی</p>
+                        <p id="headerBalance" class="text-2xl font-bold">۰ ریال</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 py-8">
+        <!-- Summary Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+            <div class="bg-white rounded-2xl p-6 card-shadow">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-gray-500 text-sm">کل درآمد</p>
+                        <p id="totalIncome" class="text-2xl font-bold text-green-600">۰ ریال</p>
+                    </div>
+                    <div class="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center">
+                        <i class="fas fa-arrow-up text-green-600"></i>
+                    </div>
+                </div>
+            </div>
+            <div class="bg-white rounded-2xl p-6 card-shadow">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-gray-500 text-sm">کل هزینه‌ها</p>
+                        <p id="totalExpenses" class="text-2xl font-bold text-red-600">۰ ریال</p>
+                    </div>
+                    <div class="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center">
+                        <i class="fas fa-arrow-down text-red-600"></i>
+                    </div>
+                </div>
+            </div>
+            <div class="bg-white rounded-2xl p-6 card-shadow">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-gray-500 text-sm">پس‌انداز خالص</p>
+                        <p id="netSavings" class="text-2xl font-bold text-blue-600">۰ ریال</p>
+                    </div>
+                    <div class="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center">
+                        <i class="fas fa-piggy-bank text-blue-600"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Add Transaction & Budget Section -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+            <!-- Add Transaction -->
+            <div class="bg-white rounded-2xl p-6 card-shadow">
+                <h2 class="text-xl font-bold mb-4 flex items-center gap-2">
+                    <i class="fas fa-plus-circle text-purple-600"></i>
+                    افزودن تراکنش
+                </h2>
+                <form id="transactionForm" class="space-y-4">
+                    <div class="flex gap-4">
+                        <button type="button" id="incomeBtn" class="flex-1 py-3 rounded-xl font-semibold transition-all bg-gray-100 text-gray-600 hover:bg-green-100" onclick="setTransactionType('income')">
+                            <i class="fas fa-plus ml-2"></i>درآمد
+                        </button>
+                        <button type="button" id="expenseBtn" class="flex-1 py-3 rounded-xl font-semibold transition-all bg-red-500 text-white" onclick="setTransactionType('expense')">
+                            <i class="fas fa-minus ml-2"></i>هزینه
+                        </button>
+                    </div>
+                    <input type="hidden" id="transactionType" value="expense">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">مبلغ (ریال)</label>
+                        <input type="number" id="amount" step="1000" min="0" required class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-transparent text-left" placeholder="۰" dir="ltr">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">دسته‌بندی</label>
+                        <select id="category" required class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                            <option value="">انتخاب دسته‌بندی</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">توضیحات</label>
+                        <input type="text" id="description" required class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-transparent" placeholder="توضیحات را وارد کنید">
+                    </div>
+                    <div class="persian-date-picker">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">تاریخ شمسی</label>
+                        <div class="relative">
+                            <input type="text" id="persianDateDisplay" readonly required 
+                                class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-transparent cursor-pointer" 
+                                placeholder="انتخاب تاریخ" onclick="togglePersianCalendar()">
+                            <input type="hidden" id="date">
+                            <i class="fas fa-calendar-alt absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"></i>
+                        </div>
+                        <div id="persianCalendar" class="persian-calendar hidden"></div>
+                    </div>
+                    <button type="submit" class="w-full py-3 gradient-bg text-white font-semibold rounded-xl hover:opacity-90 transition-all">
+                        ثبت تراکنش
+                    </button>
+                </form>
+            </div>
+
+            <!-- Budget Limits -->
+            <div class="bg-white rounded-2xl p-6 card-shadow">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-xl font-bold flex items-center gap-2">
+                        <i class="fas fa-chart-pie text-purple-600"></i>
+                        محدودیت بودجه
+                    </h2>
+                    <button onclick="openBudgetModal()" class="text-purple-600 hover:text-purple-800 text-sm font-medium">
+                        <i class="fas fa-cog ml-1"></i>تنظیم بودجه
+                    </button>
+                </div>
+                <div id="budgetProgress" class="space-y-4 max-h-80 overflow-y-auto">
+                    <p class="text-gray-500 text-center py-8">بودجه‌ای تنظیم نشده است. روی "تنظیم بودجه" کلیک کنید.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts Section -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+            <!-- Category Breakdown -->
+            <div class="bg-white rounded-2xl p-6 card-shadow">
+                <h2 class="text-xl font-bold mb-4 flex items-center gap-2">
+                    <i class="fas fa-chart-pie text-purple-600"></i>
+                    هزینه‌ها بر اساس دسته‌بندی
+                </h2>
+                <div class="relative h-72">
+                    <canvas id="categoryChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Monthly Trends -->
+            <div class="bg-white rounded-2xl p-6 card-shadow">
+                <h2 class="text-xl font-bold mb-4 flex items-center gap-2">
+                    <i class="fas fa-chart-line text-purple-600"></i>
+                    روند ماهانه
+                </h2>
+                <div class="relative h-72">
+                    <canvas id="trendsChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Transaction History -->
+        <div class="bg-white rounded-2xl p-6 card-shadow">
+            <div class="flex flex-col md:flex-row md:items-center justify-between mb-6 gap-4">
+                <h2 class="text-xl font-bold flex items-center gap-2">
+                    <i class="fas fa-history text-purple-600"></i>
+                    تاریخچه تراکنش‌ها
+                </h2>
+                <div class="flex flex-wrap gap-3">
+                    <select id="filterType" onchange="filterTransactions()" class="px-4 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-purple-500">
+                        <option value="all">همه انواع</option>
+                        <option value="income">درآمد</option>
+                        <option value="expense">هزینه</option>
+                    </select>
+                    <select id="filterCategory" onchange="filterTransactions()" class="px-4 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-purple-500">
+                        <option value="all">همه دسته‌ها</option>
+                    </select>
+                    <input type="month" id="filterMonth" onchange="filterTransactions()" class="px-4 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-purple-500" dir="ltr">
+                    <button onclick="clearFilters()" class="px-4 py-2 bg-gray-100 text-gray-600 rounded-lg hover:bg-gray-200 transition-all">
+                        <i class="fas fa-times ml-1"></i>پاک کردن
+                    </button>
+                </div>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full">
+                    <thead>
+                        <tr class="text-right text-gray-500 text-sm border-b">
+                            <th class="pb-3 font-medium">تاریخ</th>
+                            <th class="pb-3 font-medium">توضیحات</th>
+                            <th class="pb-3 font-medium">دسته‌بندی</th>
+                            <th class="pb-3 font-medium">مبلغ</th>
+                            <th class="pb-3 font-medium">عملیات</th>
+                        </tr>
+                    </thead>
+                    <tbody id="transactionList" class="divide-y">
+                        <tr>
+                            <td colspan="5" class="text-center py-8 text-gray-500">هنوز تراکنشی ثبت نشده است. اولین تراکنش خود را اضافه کنید!</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <!-- Budget Modal -->
+    <div id="budgetModal" class="fixed inset-0 bg-black/50 hidden items-center justify-center z-50">
+        <div class="bg-white rounded-2xl p-6 w-full max-w-md mx-4 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-xl font-bold">تنظیم بودجه دسته‌بندی‌ها</h3>
+                <button onclick="closeBudgetModal()" class="text-gray-500 hover:text-gray-700">
+                    <i class="fas fa-times text-xl"></i>
+                </button>
+            </div>
+            <div id="budgetInputs" class="space-y-4">
+            </div>
+            <button onclick="saveBudgets()" class="w-full mt-6 py-3 gradient-bg text-white font-semibold rounded-xl hover:opacity-90 transition-all">
+                ذخیره بودجه
+            </button>
+        </div>
+    </div>
+
+    <!-- Initial Budget Modal -->
+    <div id="initialBudgetModal" class="fixed inset-0 bg-black/50 hidden items-center justify-center z-50">
+        <div class="bg-white rounded-2xl p-6 w-full max-w-md mx-4">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-xl font-bold">تنظیم بودجه اولیه</h3>
+                <button onclick="closeInitialBudgetModal()" class="text-gray-500 hover:text-gray-700">
+                    <i class="fas fa-times text-xl"></i>
+                </button>
+            </div>
+            <p class="text-gray-600 text-sm mb-4">مقدار موجودی اولیه خود را وارد کنید. این مبلغ به موجودی فعلی شما اضافه می‌شود.</p>
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">بودجه اولیه (ریال)</label>
+                    <input type="number" id="initialBudgetAmount" step="1000" min="0" 
+                        class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-transparent text-left" 
+                        placeholder="۰" dir="ltr">
+                </div>
+                <div class="bg-purple-50 rounded-xl p-4">
+                    <div class="flex items-center justify-between">
+                        <span class="text-gray-600">بودجه اولیه فعلی:</span>
+                        <span id="currentInitialBudget" class="font-bold text-purple-600">۰ ریال</span>
+                    </div>
+                </div>
+            </div>
+            <div class="flex gap-3 mt-6">
+                <button onclick="saveInitialBudget()" class="flex-1 py-3 gradient-bg text-white font-semibold rounded-xl hover:opacity-90 transition-all">
+                    ذخیره
+                </button>
+                <button onclick="resetInitialBudget()" class="px-6 py-3 bg-red-100 text-red-600 font-semibold rounded-xl hover:bg-red-200 transition-all">
+                    پاک کردن
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div id="settingsModal" class="fixed inset-0 bg-black/50 hidden items-center justify-center z-50">
+        <div class="bg-white rounded-2xl p-6 w-full max-w-lg mx-4 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-xl font-bold">تنظیمات و همگام‌سازی</h3>
+                <button onclick="closeSettingsModal()" class="text-gray-500 hover:text-gray-700">
+                    <i class="fas fa-times text-xl"></i>
+                </button>
+            </div>
+            
+            <!-- Firebase Setup Section -->
+            <div class="mb-6">
+                <h4 class="font-bold mb-3 flex items-center gap-2">
+                    <i class="fas fa-cloud text-blue-500"></i>
+                    همگام‌سازی ابری (Firebase)
+                </h4>
+                <p class="text-sm text-gray-600 mb-3">برای همگام‌سازی داده‌ها بین دستگاه‌ها، تنظیمات Firebase خود را وارد کنید.</p>
+                
+                <div class="space-y-3">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">API Key</label>
+                        <input type="text" id="firebaseApiKey" class="w-full px-3 py-2 border border-gray-200 rounded-lg text-left" dir="ltr" placeholder="AIza...">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Database URL</label>
+                        <input type="text" id="firebaseDatabaseUrl" class="w-full px-3 py-2 border border-gray-200 rounded-lg text-left" dir="ltr" placeholder="https://your-project.firebaseio.com">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Project ID</label>
+                        <input type="text" id="firebaseProjectId" class="w-full px-3 py-2 border border-gray-200 rounded-lg text-left" dir="ltr" placeholder="your-project-id">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">شناسه کاربری (برای شناسایی دستگاه)</label>
+                        <input type="text" id="userId" class="w-full px-3 py-2 border border-gray-200 rounded-lg text-left" dir="ltr" placeholder="my-unique-id">
+                    </div>
+                    <div class="flex gap-2">
+                        <button onclick="connectFirebase()" class="flex-1 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-all">
+                            <i class="fas fa-plug ml-1"></i>اتصال
+                        </button>
+                        <button onclick="disconnectFirebase()" class="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-all">
+                            قطع اتصال
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Firebase Setup Guide -->
+                <details class="mt-4 bg-blue-50 rounded-xl p-4">
+                    <summary class="cursor-pointer font-medium text-blue-700">راهنمای ایجاد Firebase رایگان</summary>
+                    <ol class="mt-3 text-sm text-gray-700 space-y-2 list-decimal list-inside">
+                        <li>به <a href="https://console.firebase.google.com" target="_blank" class="text-blue-600 underline">Firebase Console</a> بروید</li>
+                        <li>یک پروژه جدید ایجاد کنید</li>
+                        <li>از منوی سمت چپ Realtime Database را انتخاب کنید</li>
+                        <li>Create Database را بزنید و Start in test mode را انتخاب کنید</li>
+                        <li>در Project Settings > General، Web API Key را کپی کنید</li>
+                        <li>Database URL را از صفحه Realtime Database کپی کنید</li>
+                        <li>Project ID را در تنظیمات پروژه پیدا کنید</li>
+                    </ol>
+                </details>
+            </div>
+            
+            <!-- Export/Import Section -->
+            <div class="border-t pt-6">
+                <h4 class="font-bold mb-3 flex items-center gap-2">
+                    <i class="fas fa-file-export text-green-500"></i>
+                    پشتیبان‌گیری و بازیابی
+                </h4>
+                <div class="flex gap-3">
+                    <button onclick="exportData()" class="flex-1 py-3 bg-green-500 text-white rounded-xl hover:bg-green-600 transition-all">
+                        <i class="fas fa-download ml-2"></i>دانلود پشتیبان
+                    </button>
+                    <label class="flex-1 py-3 bg-orange-500 text-white rounded-xl hover:bg-orange-600 transition-all cursor-pointer text-center">
+                        <i class="fas fa-upload ml-2"></i>بازیابی
+                        <input type="file" id="importFile" accept=".json" class="hidden" onchange="importData(event)">
+                    </label>
+                </div>
+            </div>
+            
+            <!-- Clear Data -->
+            <div class="border-t pt-6 mt-6">
+                <h4 class="font-bold mb-3 flex items-center gap-2 text-red-600">
+                    <i class="fas fa-trash"></i>
+                    حذف داده‌ها
+                </h4>
+                <button onclick="clearAllData()" class="w-full py-3 bg-red-100 text-red-600 rounded-xl hover:bg-red-200 transition-all">
+                    <i class="fas fa-exclamation-triangle ml-2"></i>حذف تمام داده‌ها
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Install PWA Banner -->
+    <div id="installBanner" class="install-banner text-white">
+        <div class="max-w-7xl mx-auto flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <i class="fas fa-mobile-alt text-2xl"></i>
+                <div>
+                    <p class="font-bold">نصب اپلیکیشن</p>
+                    <p class="text-sm opacity-80">برای دسترسی سریع‌تر، اپ را نصب کنید</p>
+                </div>
+            </div>
+            <div class="flex gap-2">
+                <button onclick="installPWA()" class="px-4 py-2 bg-white text-purple-600 rounded-lg font-medium hover:bg-gray-100">
+                    نصب
+                </button>
+                <button onclick="dismissInstallBanner()" class="px-3 py-2 text-white/80 hover:text-white">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Categories in Persian
+        const expenseCategories = [
+            { name: 'غذا و رستوران', icon: 'fa-utensils', color: '#FF6384' },
+            { name: 'حمل و نقل', icon: 'fa-car', color: '#36A2EB' },
+            { name: 'خرید', icon: 'fa-shopping-bag', color: '#FFCE56' },
+            { name: 'سرگرمی', icon: 'fa-film', color: '#4BC0C0' },
+            { name: 'قبوض و خدمات', icon: 'fa-file-invoice', color: '#9966FF' },
+            { name: 'بهداشت و درمان', icon: 'fa-heart-pulse', color: '#FF9F40' },
+            { name: 'آموزش', icon: 'fa-graduation-cap', color: '#C9CBCF' },
+            { name: 'سفر', icon: 'fa-plane', color: '#7C4DFF' },
+            { name: 'مراقبت شخصی', icon: 'fa-spa', color: '#E91E63' },
+            { name: 'سایر', icon: 'fa-ellipsis', color: '#607D8B' }
+        ];
+
+        const incomeCategories = [
+            { name: 'حقوق', icon: 'fa-briefcase', color: '#4CAF50' },
+            { name: 'کار آزاد', icon: 'fa-laptop', color: '#8BC34A' },
+            { name: 'سرمایه‌گذاری', icon: 'fa-chart-line', color: '#00BCD4' },
+            { name: 'هدیه', icon: 'fa-gift', color: '#E91E63' },
+            { name: 'سایر درآمد', icon: 'fa-coins', color: '#FF9800' }
+        ];
+
+        // Persian month names
+        const persianMonths = [
+            'فروردین', 'اردیبهشت', 'خرداد', 'تیر', 'مرداد', 'شهریور',
+            'مهر', 'آبان', 'آذر', 'دی', 'بهمن', 'اسفند'
+        ];
+
+        const persianWeekDays = ['ش', 'ی', 'د', 'س', 'چ', 'پ', 'ج'];
+
+        // State
+        let transactions = JSON.parse(localStorage.getItem('transactions')) || [];
+        let budgets = JSON.parse(localStorage.getItem('budgets')) || {};
+        let initialBudget = parseFloat(localStorage.getItem('initialBudget')) || 0;
+        let darkMode = localStorage.getItem('darkMode') === 'true';
+        let currentTransactionType = 'expense';
+        let categoryChart = null;
+        let trendsChart = null;
+        let selectedPersianDate = null;
+        let calendarYear, calendarMonth;
+        
+        // Firebase State
+        let firebaseApp = null;
+        let firebaseDb = null;
+        let firebaseConfig = JSON.parse(localStorage.getItem('firebaseConfig')) || null;
+        let userId = localStorage.getItem('userId') || '';
+        let isOnline = navigator.onLine;
+        let deferredPrompt = null;
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            setTodayPersianDate();
+            updateCategorySelect();
+            updateFilterCategories();
+            updateDashboard();
+            initCharts();
+            
+            if (darkMode) {
+                document.documentElement.classList.add('dark');
+                document.getElementById('darkModeIcon').classList.replace('fa-moon', 'fa-sun');
+            }
+            
+            // Close calendar on outside click
+            document.addEventListener('click', (e) => {
+                const calendar = document.getElementById('persianCalendar');
+                const dateInput = document.getElementById('persianDateDisplay');
+                if (!calendar.contains(e.target) && e.target !== dateInput) {
+                    calendar.classList.add('hidden');
+                }
+            });
+            
+            // Initialize Firebase if config exists
+            if (firebaseConfig && userId) {
+                initializeFirebase();
+            }
+            
+            // Update sync status
+            updateSyncStatus();
+            
+            // Listen for online/offline events
+            window.addEventListener('online', () => {
+                isOnline = true;
+                updateSyncStatus();
+                if (firebaseDb) syncToCloud();
+            });
+            window.addEventListener('offline', () => {
+                isOnline = false;
+                updateSyncStatus();
+            });
+            
+            // PWA Install prompt
+            window.addEventListener('beforeinstallprompt', (e) => {
+                e.preventDefault();
+                deferredPrompt = e;
+                if (!localStorage.getItem('installBannerDismissed')) {
+                    document.getElementById('installBanner').classList.add('show');
+                }
+            });
+        });
+
+        // PWA Functions
+        function installPWA() {
+            if (deferredPrompt) {
+                deferredPrompt.prompt();
+                deferredPrompt.userChoice.then((choiceResult) => {
+                    if (choiceResult.outcome === 'accepted') {
+                        console.log('User accepted the install prompt');
+                    }
+                    deferredPrompt = null;
+                    document.getElementById('installBanner').classList.remove('show');
+                });
+            }
+        }
+
+        function dismissInstallBanner() {
+            document.getElementById('installBanner').classList.remove('show');
+            localStorage.setItem('installBannerDismissed', 'true');
+        }
+
+        // Sync Status
+        function updateSyncStatus() {
+            const indicator = document.getElementById('syncIndicator');
+            const status = document.getElementById('syncStatus');
+            
+            if (!isOnline) {
+                indicator.className = 'sync-indicator sync-offline';
+                status.textContent = 'آفلاین';
+            } else if (firebaseDb) {
+                indicator.className = 'sync-indicator sync-online';
+                status.textContent = 'همگام‌سازی فعال';
+            } else {
+                indicator.className = 'sync-indicator sync-offline';
+                status.textContent = 'فقط محلی';
+            }
+        }
+
+        // Firebase Functions
+        function initializeFirebase() {
+            try {
+                if (firebaseApp) {
+                    firebaseApp.delete();
+                }
+                
+                const config = {
+                    apiKey: firebaseConfig.apiKey,
+                    databaseURL: firebaseConfig.databaseUrl,
+                    projectId: firebaseConfig.projectId
+                };
+                
+                firebaseApp = firebase.initializeApp(config);
+                firebaseDb = firebase.database();
+                
+                // Listen for changes from cloud
+                firebaseDb.ref(`users/${userId}`).on('value', (snapshot) => {
+                    const data = snapshot.val();
+                    if (data) {
+                        // Merge cloud data with local data
+                        if (data.transactions) {
+                            const cloudTransactions = Object.values(data.transactions);
+                            const localIds = new Set(transactions.map(t => t.id));
+                            cloudTransactions.forEach(t => {
+                                if (!localIds.has(t.id)) {
+                                    transactions.push(t);
+                                }
+                            });
+                            transactions.sort((a, b) => b.id - a.id);
+                            localStorage.setItem('transactions', JSON.stringify(transactions));
+                        }
+                        if (data.budgets) {
+                            budgets = { ...budgets, ...data.budgets };
+                            localStorage.setItem('budgets', JSON.stringify(budgets));
+                        }
+                        if (data.initialBudget !== undefined) {
+                            initialBudget = data.initialBudget;
+                            localStorage.setItem('initialBudget', initialBudget);
+                        }
+                        updateDashboard();
+                    }
+                });
+                
+                updateSyncStatus();
+                console.log('Firebase connected successfully');
+                
+                // Sync local data to cloud
+                syncToCloud();
+                
+            } catch (error) {
+                console.error('Firebase initialization error:', error);
+                alert('خطا در اتصال به Firebase: ' + error.message);
+            }
+        }
+
+        function syncToCloud() {
+            if (!firebaseDb || !userId) return;
+            
+            const indicator = document.getElementById('syncIndicator');
+            indicator.className = 'sync-indicator sync-syncing';
+            
+            const data = {
+                transactions: {},
+                budgets: budgets,
+                initialBudget: initialBudget,
+                lastSync: Date.now()
+            };
+            
+            transactions.forEach(t => {
+                data.transactions[t.id] = t;
+            });
+            
+            firebaseDb.ref(`users/${userId}`).update(data)
+                .then(() => {
+                    indicator.className = 'sync-indicator sync-online';
+                })
+                .catch((error) => {
+                    console.error('Sync error:', error);
+                    indicator.className = 'sync-indicator sync-offline';
+                });
+        }
+
+        function connectFirebase() {
+            const apiKey = document.getElementById('firebaseApiKey').value.trim();
+            const databaseUrl = document.getElementById('firebaseDatabaseUrl').value.trim();
+            const projectId = document.getElementById('firebaseProjectId').value.trim();
+            const userIdInput = document.getElementById('userId').value.trim();
+            
+            if (!apiKey || !databaseUrl || !projectId || !userIdInput) {
+                alert('لطفاً تمام فیلدها را پر کنید');
+                return;
+            }
+            
+            firebaseConfig = { apiKey, databaseUrl, projectId };
+            userId = userIdInput;
+            
+            localStorage.setItem('firebaseConfig', JSON.stringify(firebaseConfig));
+            localStorage.setItem('userId', userId);
+            
+            initializeFirebase();
+            closeSettingsModal();
+        }
+
+        function disconnectFirebase() {
+            if (firebaseApp) {
+                firebaseDb.ref(`users/${userId}`).off();
+                firebaseApp.delete();
+                firebaseApp = null;
+                firebaseDb = null;
+            }
+            
+            localStorage.removeItem('firebaseConfig');
+            localStorage.removeItem('userId');
+            firebaseConfig = null;
+            userId = '';
+            
+            updateSyncStatus();
+            alert('اتصال Firebase قطع شد');
+        }
+
+        // Settings Modal
+        function openSettingsModal() {
+            const modal = document.getElementById('settingsModal');
+            
+            // Load saved config
+            if (firebaseConfig) {
+                document.getElementById('firebaseApiKey').value = firebaseConfig.apiKey || '';
+                document.getElementById('firebaseDatabaseUrl').value = firebaseConfig.databaseUrl || '';
+                document.getElementById('firebaseProjectId').value = firebaseConfig.projectId || '';
+            }
+            document.getElementById('userId').value = userId || '';
+            
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeSettingsModal() {
+            const modal = document.getElementById('settingsModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        // Export/Import Functions
+        function exportData() {
+            const data = {
+                transactions,
+                budgets,
+                initialBudget,
+                exportDate: new Date().toISOString(),
+                version: '1.0'
+            };
+            
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `finance-backup-${new Date().toISOString().slice(0, 10)}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function importData(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    
+                    if (data.transactions) {
+                        transactions = data.transactions;
+                        localStorage.setItem('transactions', JSON.stringify(transactions));
+                    }
+                    if (data.budgets) {
+                        budgets = data.budgets;
+                        localStorage.setItem('budgets', JSON.stringify(budgets));
+                    }
+                    if (data.initialBudget !== undefined) {
+                        initialBudget = data.initialBudget;
+                        localStorage.setItem('initialBudget', initialBudget);
+                    }
+                    
+                    updateDashboard();
+                    
+                    if (firebaseDb) syncToCloud();
+                    
+                    alert('داده‌ها با موفقیت بازیابی شدند');
+                    closeSettingsModal();
+                } catch (error) {
+                    alert('خطا در خواندن فایل: ' + error.message);
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = '';
+        }
+
+        function clearAllData() {
+            if (confirm('آیا مطمئن هستید؟ این عمل تمام داده‌های شما را حذف می‌کند!')) {
+                if (confirm('این عمل غیرقابل بازگشت است. آیا ادامه می‌دهید؟')) {
+                    transactions = [];
+                    budgets = {};
+                    initialBudget = 0;
+                    
+                    localStorage.removeItem('transactions');
+                    localStorage.removeItem('budgets');
+                    localStorage.removeItem('initialBudget');
+                    
+                    if (firebaseDb && userId) {
+                        firebaseDb.ref(`users/${userId}`).remove();
+                    }
+                    
+                    updateDashboard();
+                    closeSettingsModal();
+                    alert('تمام داده‌ها حذف شدند');
+                }
+            }
+        }
+
+        // Dark Mode Toggle
+        function toggleDarkMode() {
+            darkMode = !darkMode;
+            localStorage.setItem('darkMode', darkMode);
+            document.documentElement.classList.toggle('dark');
+            const icon = document.getElementById('darkModeIcon');
+            if (darkMode) {
+                icon.classList.replace('fa-moon', 'fa-sun');
+            } else {
+                icon.classList.replace('fa-sun', 'fa-moon');
+            }
+            updateChartColors();
+        }
+
+        function updateChartColors() {
+            const textColor = darkMode ? '#e0e0e0' : '#666';
+            if (categoryChart) {
+                categoryChart.options.plugins.legend.labels.color = textColor;
+                categoryChart.update();
+            }
+            if (trendsChart) {
+                trendsChart.options.scales.x.ticks.color = textColor;
+                trendsChart.options.scales.y.ticks.color = textColor;
+                trendsChart.options.plugins.legend.labels.color = textColor;
+                trendsChart.update();
+            }
+        }
+
+        // Initial Budget Functions
+        function openInitialBudgetModal() {
+            const modal = document.getElementById('initialBudgetModal');
+            document.getElementById('initialBudgetAmount').value = initialBudget || '';
+            document.getElementById('currentInitialBudget').textContent = formatCurrency(initialBudget);
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeInitialBudgetModal() {
+            const modal = document.getElementById('initialBudgetModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function saveInitialBudget() {
+            const amount = parseFloat(document.getElementById('initialBudgetAmount').value) || 0;
+            initialBudget = amount;
+            localStorage.setItem('initialBudget', initialBudget);
+            closeInitialBudgetModal();
+            updateDashboard();
+            if (firebaseDb) syncToCloud();
+        }
+
+        function resetInitialBudget() {
+            if (confirm('آیا از پاک کردن بودجه اولیه اطمینان دارید؟')) {
+                initialBudget = 0;
+                localStorage.setItem('initialBudget', 0);
+                document.getElementById('initialBudgetAmount').value = '';
+                document.getElementById('currentInitialBudget').textContent = formatCurrency(0);
+                updateDashboard();
+                if (firebaseDb) syncToCloud();
+            }
+        }
+
+        // Persian Calendar Functions
+        function gregorianToJalali(gy, gm, gd) {
+            const g_d_m = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334];
+            let jy = (gy <= 1600) ? 0 : 979;
+            gy -= (gy <= 1600) ? 621 : 1600;
+            const gy2 = (gm > 2) ? (gy + 1) : gy;
+            let days = (365 * gy) + (Math.floor((gy2 + 3) / 4)) - (Math.floor((gy2 + 99) / 100)) + (Math.floor((gy2 + 399) / 400)) - 80 + gd + g_d_m[gm - 1];
+            jy += 33 * (Math.floor(days / 12053));
+            days %= 12053;
+            jy += 4 * (Math.floor(days / 1461));
+            days %= 1461;
+            jy += Math.floor((days - 1) / 365);
+            if (days > 365) days = (days - 1) % 365;
+            const jm = (days < 186) ? 1 + Math.floor(days / 31) : 7 + Math.floor((days - 186) / 30);
+            const jd = 1 + ((days < 186) ? (days % 31) : ((days - 186) % 30));
+            return { jy, jm, jd };
+        }
+
+        function jalaliToGregorian(jy, jm, jd) {
+            let gy = (jy <= 979) ? 621 : 1600;
+            jy -= (jy <= 979) ? 0 : 979;
+            const days = (365 * jy) + ((Math.floor(jy / 33)) * 8) + (Math.floor(((jy % 33) + 3) / 4)) + 78 + jd + ((jm < 7) ? (jm - 1) * 31 : ((jm - 7) * 30) + 186);
+            gy += 400 * (Math.floor(days / 146097));
+            let d = days % 146097;
+            if (d > 36524) {
+                gy += 100 * (Math.floor(--d / 36524));
+                d %= 36524;
+                if (d >= 365) d++;
+            }
+            gy += 4 * (Math.floor(d / 1461));
+            d %= 1461;
+            gy += Math.floor((d - 1) / 365);
+            if (d > 365) d = (d - 1) % 365;
+            let gd = d + 1;
+            const sal_a = [0, 31, ((gy % 4 === 0 && gy % 100 !== 0) || (gy % 400 === 0)) ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+            let gm;
+            for (gm = 0; gm < 13 && gd > sal_a[gm]; gm++) gd -= sal_a[gm];
+            return { gy, gm, gd };
+        }
+
+        function isLeapJalali(jy) {
+            return [1, 5, 9, 13, 17, 22, 26, 30].includes(jy % 33);
+        }
+
+        function getJalaliMonthDays(jy, jm) {
+            if (jm <= 6) return 31;
+            if (jm <= 11) return 30;
+            return isLeapJalali(jy) ? 30 : 29;
+        }
+
+        function setTodayPersianDate() {
+            const today = new Date();
+            const jalali = gregorianToJalali(today.getFullYear(), today.getMonth() + 1, today.getDate());
+            selectedPersianDate = jalali;
+            calendarYear = jalali.jy;
+            calendarMonth = jalali.jm;
+            updatePersianDateDisplay();
+        }
+
+        function updatePersianDateDisplay() {
+            if (selectedPersianDate) {
+                const { jy, jm, jd } = selectedPersianDate;
+                const displayText = `${toPersianDigits(jd)} ${persianMonths[jm - 1]} ${toPersianDigits(jy)}`;
+                document.getElementById('persianDateDisplay').value = displayText;
+                
+                const gregorian = jalaliToGregorian(jy, jm, jd);
+                const dateStr = `${gregorian.gy}-${String(gregorian.gm).padStart(2, '0')}-${String(gregorian.gd).padStart(2, '0')}`;
+                document.getElementById('date').value = dateStr;
+            }
+        }
+
+        function togglePersianCalendar() {
+            const calendar = document.getElementById('persianCalendar');
+            calendar.classList.toggle('hidden');
+            if (!calendar.classList.contains('hidden')) {
+                renderPersianCalendar();
+            }
+        }
+
+        function renderPersianCalendar() {
+            const container = document.getElementById('persianCalendar');
+            const today = new Date();
+            const todayJalali = gregorianToJalali(today.getFullYear(), today.getMonth() + 1, today.getDate());
+            
+            const firstDayGregorian = jalaliToGregorian(calendarYear, calendarMonth, 1);
+            const firstDayDate = new Date(firstDayGregorian.gy, firstDayGregorian.gm - 1, firstDayGregorian.gd);
+            let firstDayOfWeek = firstDayDate.getDay();
+            firstDayOfWeek = (firstDayOfWeek + 1) % 7;
+            
+            const daysInMonth = getJalaliMonthDays(calendarYear, calendarMonth);
+            
+            let html = `
+                <div class="flex items-center justify-between mb-4">
+                    <button type="button" onclick="changeCalendarMonth(-1)" class="p-2 hover:bg-gray-100 rounded-lg dark:hover:bg-gray-700">
+                        <i class="fas fa-chevron-right"></i>
+                    </button>
+                    <span class="font-bold">${persianMonths[calendarMonth - 1]} ${toPersianDigits(calendarYear)}</span>
+                    <button type="button" onclick="changeCalendarMonth(1)" class="p-2 hover:bg-gray-100 rounded-lg dark:hover:bg-gray-700">
+                        <i class="fas fa-chevron-left"></i>
+                    </button>
+                </div>
+                <div class="grid grid-cols-7 gap-1 mb-2">
+                    ${persianWeekDays.map(d => `<div class="text-center text-xs text-gray-500 font-medium">${d}</div>`).join('')}
+                </div>
+                <div class="grid grid-cols-7 gap-1">
+            `;
+            
+            for (let i = 0; i < firstDayOfWeek; i++) {
+                html += '<div></div>';
+            }
+            
+            for (let day = 1; day <= daysInMonth; day++) {
+                const isToday = calendarYear === todayJalali.jy && calendarMonth === todayJalali.jm && day === todayJalali.jd;
+                const isSelected = selectedPersianDate && calendarYear === selectedPersianDate.jy && calendarMonth === selectedPersianDate.jm && day === selectedPersianDate.jd;
+                
+                html += `
+                    <div class="calendar-day ${isToday ? 'today' : ''} ${isSelected ? 'selected' : ''}" 
+                        onclick="selectPersianDate(${calendarYear}, ${calendarMonth}, ${day})">
+                        ${toPersianDigits(day)}
+                    </div>
+                `;
+            }
+            
+            html += '</div>';
+            html += `
+                <button type="button" onclick="goToToday()" class="w-full mt-3 py-2 text-sm text-purple-600 hover:bg-purple-50 rounded-lg transition-all">
+                    امروز
+                </button>
+            `;
+            
+            container.innerHTML = html;
+        }
+
+        function changeCalendarMonth(delta) {
+            calendarMonth += delta;
+            if (calendarMonth > 12) {
+                calendarMonth = 1;
+                calendarYear++;
+            } else if (calendarMonth < 1) {
+                calendarMonth = 12;
+                calendarYear--;
+            }
+            renderPersianCalendar();
+        }
+
+        function selectPersianDate(jy, jm, jd) {
+            selectedPersianDate = { jy, jm, jd };
+            updatePersianDateDisplay();
+            document.getElementById('persianCalendar').classList.add('hidden');
+        }
+
+        function goToToday() {
+            setTodayPersianDate();
+            document.getElementById('persianCalendar').classList.add('hidden');
+        }
+
+        function toPersianDigits(num) {
+            const persianDigits = ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'];
+            return num.toString().replace(/\d/g, d => persianDigits[d]);
+        }
+
+        // Transaction Type Toggle
+        function setTransactionType(type) {
+            currentTransactionType = type;
+            document.getElementById('transactionType').value = type;
+            const incomeBtn = document.getElementById('incomeBtn');
+            const expenseBtn = document.getElementById('expenseBtn');
+            
+            if (type === 'income') {
+                incomeBtn.className = 'flex-1 py-3 rounded-xl font-semibold transition-all bg-green-500 text-white';
+                expenseBtn.className = 'flex-1 py-3 rounded-xl font-semibold transition-all bg-gray-100 text-gray-600 hover:bg-red-100';
+            } else {
+                incomeBtn.className = 'flex-1 py-3 rounded-xl font-semibold transition-all bg-gray-100 text-gray-600 hover:bg-green-100';
+                expenseBtn.className = 'flex-1 py-3 rounded-xl font-semibold transition-all bg-red-500 text-white';
+            }
+            updateCategorySelect();
+        }
+
+        function updateCategorySelect() {
+            const select = document.getElementById('category');
+            const categories = currentTransactionType === 'income' ? incomeCategories : expenseCategories;
+            select.innerHTML = '<option value="">انتخاب دسته‌بندی</option>';
+            categories.forEach(cat => {
+                select.innerHTML += `<option value="${cat.name}">${cat.name}</option>`;
+            });
+        }
+
+        function updateFilterCategories() {
+            const select = document.getElementById('filterCategory');
+            select.innerHTML = '<option value="all">همه دسته‌ها</option>';
+            [...expenseCategories, ...incomeCategories].forEach(cat => {
+                select.innerHTML += `<option value="${cat.name}">${cat.name}</option>`;
+            });
+        }
+
+        // Form Submit
+        document.getElementById('transactionForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const transaction = {
+                id: Date.now(),
+                type: document.getElementById('transactionType').value,
+                amount: parseFloat(document.getElementById('amount').value),
+                category: document.getElementById('category').value,
+                description: document.getElementById('description').value,
+                date: document.getElementById('date').value
+            };
+            transactions.unshift(transaction);
+            saveTransactions();
+            updateDashboard();
+            
+            if (firebaseDb) syncToCloud();
+            
+            document.getElementById('amount').value = '';
+            document.getElementById('category').value = '';
+            document.getElementById('description').value = '';
+            setTodayPersianDate();
+        });
+
+        function saveTransactions() {
+            localStorage.setItem('transactions', JSON.stringify(transactions));
+        }
+
+        function deleteTransaction(id) {
+            if (confirm('آیا از حذف این تراکنش اطمینان دارید؟')) {
+                transactions = transactions.filter(t => t.id !== id);
+                saveTransactions();
+                updateDashboard();
+                
+                if (firebaseDb && userId) {
+                    firebaseDb.ref(`users/${userId}/transactions/${id}`).remove();
+                }
+            }
+        }
+
+        // Dashboard Updates
+        function updateDashboard() {
+            const income = transactions.filter(t => t.type === 'income').reduce((sum, t) => sum + t.amount, 0);
+            const expenses = transactions.filter(t => t.type === 'expense').reduce((sum, t) => sum + t.amount, 0);
+            const balance = initialBudget + income - expenses;
+
+            document.getElementById('totalIncome').textContent = formatCurrency(income);
+            document.getElementById('totalExpenses').textContent = formatCurrency(expenses);
+            document.getElementById('netSavings').textContent = formatCurrency(income - expenses);
+            document.getElementById('headerBalance').textContent = formatCurrency(balance);
+
+            updateTransactionList();
+            updateBudgetProgress();
+            updateCharts();
+        }
+
+        function formatCurrency(amount) {
+            const formatted = new Intl.NumberFormat('fa-IR').format(amount);
+            return formatted + ' ریال';
+        }
+
+        function formatCurrencySimple(amount) {
+            return new Intl.NumberFormat('fa-IR').format(amount);
+        }
+
+        function updateTransactionList() {
+            const list = document.getElementById('transactionList');
+            let filtered = [...transactions];
+            
+            const typeFilter = document.getElementById('filterType').value;
+            const categoryFilter = document.getElementById('filterCategory').value;
+            const monthFilter = document.getElementById('filterMonth').value;
+
+            if (typeFilter !== 'all') filtered = filtered.filter(t => t.type === typeFilter);
+            if (categoryFilter !== 'all') filtered = filtered.filter(t => t.category === categoryFilter);
+            if (monthFilter) filtered = filtered.filter(t => t.date.startsWith(monthFilter));
+
+            if (filtered.length === 0) {
+                list.innerHTML = '<tr><td colspan="5" class="text-center py-8 text-gray-500">تراکنشی یافت نشد.</td></tr>';
+                return;
+            }
+
+            list.innerHTML = filtered.map(t => {
+                const cat = [...expenseCategories, ...incomeCategories].find(c => c.name === t.category) || { icon: 'fa-circle', color: '#666' };
+                const dateObj = new Date(t.date);
+                const formattedDate = toPersianDigits(dateObj.toLocaleDateString('fa-IR'));
+                return `
+                    <tr class="fade-in hover:bg-gray-50">
+                        <td class="py-4 text-gray-600">${formattedDate}</td>
+                        <td class="py-4">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-full flex items-center justify-center" style="background: ${cat.color}20">
+                                    <i class="fas ${cat.icon}" style="color: ${cat.color}"></i>
+                                </div>
+                                <span class="font-medium">${t.description}</span>
+                            </div>
+                        </td>
+                        <td class="py-4">
+                            <span class="px-3 py-1 rounded-full text-sm" style="background: ${cat.color}20; color: ${cat.color}">${t.category}</span>
+                        </td>
+                        <td class="py-4 font-semibold ${t.type === 'income' ? 'text-green-600' : 'text-red-600'}">
+                            ${t.type === 'income' ? '+' : '-'}${formatCurrency(t.amount)}
+                        </td>
+                        <td class="py-4">
+                            <button onclick="deleteTransaction(${t.id})" class="text-red-500 hover:text-red-700 transition-all">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function filterTransactions() {
+            updateTransactionList();
+        }
+
+        function clearFilters() {
+            document.getElementById('filterType').value = 'all';
+            document.getElementById('filterCategory').value = 'all';
+            document.getElementById('filterMonth').value = '';
+            updateTransactionList();
+        }
+
+        // Budget Functions
+        function openBudgetModal() {
+            const modal = document.getElementById('budgetModal');
+            const inputs = document.getElementById('budgetInputs');
+            
+            inputs.innerHTML = expenseCategories.map(cat => `
+                <div class="flex items-center gap-4">
+                    <div class="w-10 h-10 rounded-full flex items-center justify-center" style="background: ${cat.color}20">
+                        <i class="fas ${cat.icon}" style="color: ${cat.color}"></i>
+                    </div>
+                    <div class="flex-1">
+                        <label class="block text-sm font-medium text-gray-700">${cat.name}</label>
+                        <input type="number" id="budget-${cat.name.replace(/\s+/g, '-')}" 
+                            value="${budgets[cat.name] || ''}" 
+                            placeholder="بدون محدودیت"
+                            class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-purple-500 text-left" dir="ltr">
+                    </div>
+                </div>
+            `).join('');
+            
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeBudgetModal() {
+            const modal = document.getElementById('budgetModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function saveBudgets() {
+            expenseCategories.forEach(cat => {
+                const input = document.getElementById(`budget-${cat.name.replace(/\s+/g, '-')}`);
+                const value = parseFloat(input.value);
+                if (value > 0) {
+                    budgets[cat.name] = value;
+                } else {
+                    delete budgets[cat.name];
+                }
+            });
+            localStorage.setItem('budgets', JSON.stringify(budgets));
+            closeBudgetModal();
+            updateBudgetProgress();
+            
+            if (firebaseDb) syncToCloud();
+        }
+
+        function updateBudgetProgress() {
+            const container = document.getElementById('budgetProgress');
+            const currentMonth = new Date().toISOString().slice(0, 7);
+            
+            const monthlyExpenses = transactions
+                .filter(t => t.type === 'expense' && t.date.startsWith(currentMonth))
+                .reduce((acc, t) => {
+                    acc[t.category] = (acc[t.category] || 0) + t.amount;
+                    return acc;
+                }, {});
+
+            const budgetEntries = Object.entries(budgets);
+            
+            if (budgetEntries.length === 0) {
+                container.innerHTML = '<p class="text-gray-500 text-center py-8">بودجه‌ای تنظیم نشده است. روی "تنظیم بودجه" کلیک کنید.</p>';
+                return;
+            }
+
+            container.innerHTML = budgetEntries.map(([category, limit]) => {
+                const spent = monthlyExpenses[category] || 0;
+                const percentage = Math.min((spent / limit) * 100, 100);
+                const cat = expenseCategories.find(c => c.name === category) || { icon: 'fa-circle', color: '#666' };
+                const isOver = spent > limit;
+                
+                return `
+                    <div class="fade-in">
+                        <div class="flex items-center justify-between mb-2">
+                            <div class="flex items-center gap-2">
+                                <i class="fas ${cat.icon}" style="color: ${cat.color}"></i>
+                                <span class="font-medium text-sm">${category}</span>
+                            </div>
+                            <span class="text-sm ${isOver ? 'text-red-600 font-semibold' : 'text-gray-600'}">
+                                ${formatCurrencySimple(spent)} / ${formatCurrencySimple(limit)} ریال
+                            </span>
+                        </div>
+                        <div class="h-3 bg-gray-200 rounded-full overflow-hidden">
+                            <div class="h-full progress-bar rounded-full ${isOver ? 'bg-red-500' : percentage > 80 ? 'bg-yellow-500' : 'bg-green-500'}" 
+                                style="width: ${percentage}%"></div>
+                        </div>
+                        ${isOver ? '<p class="text-xs text-red-500 mt-1">بیش از بودجه: ' + formatCurrency(spent - limit) + '</p>' : ''}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Charts
+        function initCharts() {
+            const categoryCtx = document.getElementById('categoryChart').getContext('2d');
+            categoryChart = new Chart(categoryCtx, {
+                type: 'doughnut',
+                data: { labels: [], datasets: [{ data: [], backgroundColor: [] }] },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'right', labels: { boxWidth: 12, padding: 15, font: { family: 'Vazirmatn' } } }
+                    }
+                }
+            });
+
+            const trendsCtx = document.getElementById('trendsChart').getContext('2d');
+            trendsChart = new Chart(trendsCtx, {
+                type: 'bar',
+                data: {
+                    labels: [],
+                    datasets: [
+                        { label: 'درآمد', data: [], backgroundColor: '#4CAF50' },
+                        { label: 'هزینه', data: [], backgroundColor: '#F44336' }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: { beginAtZero: true, ticks: { callback: v => toPersianDigits(v) + ' ریال' } }
+                    },
+                    plugins: {
+                        legend: { position: 'top', labels: { font: { family: 'Vazirmatn' } } }
+                    }
+                }
+            });
+
+            updateCharts();
+        }
+
+        function updateCharts() {
+            // Category Chart
+            const expensesByCategory = transactions
+                .filter(t => t.type === 'expense')
+                .reduce((acc, t) => {
+                    acc[t.category] = (acc[t.category] || 0) + t.amount;
+                    return acc;
+                }, {});
+
+            const categoryData = Object.entries(expensesByCategory);
+            categoryChart.data.labels = categoryData.map(([cat]) => cat);
+            categoryChart.data.datasets[0].data = categoryData.map(([, amount]) => amount);
+            categoryChart.data.datasets[0].backgroundColor = categoryData.map(([cat]) => {
+                const found = expenseCategories.find(c => c.name === cat);
+                return found ? found.color : '#666';
+            });
+            categoryChart.update();
+
+            // Trends Chart
+            const last6Months = [];
+            for (let i = 5; i >= 0; i--) {
+                const date = new Date();
+                date.setMonth(date.getMonth() - i);
+                last6Months.push(date.toISOString().slice(0, 7));
+            }
+
+            const monthlyData = last6Months.map(month => {
+                const monthTransactions = transactions.filter(t => t.date.startsWith(month));
+                return {
+                    month,
+                    income: monthTransactions.filter(t => t.type === 'income').reduce((sum, t) => sum + t.amount, 0),
+                    expenses: monthTransactions.filter(t => t.type === 'expense').reduce((sum, t) => sum + t.amount, 0)
+                };
+            });
+
+            trendsChart.data.labels = monthlyData.map(d => {
+                const [year, month] = d.month.split('-');
+                const jalali = gregorianToJalali(parseInt(year), parseInt(month), 15);
+                return persianMonths[jalali.jm - 1] + ' ' + toPersianDigits(jalali.jy);
+            });
+            trendsChart.data.datasets[0].data = monthlyData.map(d => d.income);
+            trendsChart.data.datasets[1].data = monthlyData.map(d => d.expenses);
+            trendsChart.update();
+        }
+
+        // Register Service Worker for offline support
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('data:application/javascript;base64,' + btoa(`
+                const CACHE_NAME = 'finance-app-v1';
+                const urlsToCache = ['/'];
+                
+                self.addEventListener('install', (event) => {
+                    self.skipWaiting();
+                });
+                
+                self.addEventListener('fetch', (event) => {
+                    event.respondWith(
+                        caches.match(event.request).then((response) => {
+                            return response || fetch(event.request);
+                        })
+                    );
+                });
+            `)).catch(err => console.log('SW registration failed:', err));
+        }
+    </script>
+</body>
+</html>
